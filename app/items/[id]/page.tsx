@@ -9,36 +9,8 @@ import { Spinner } from "@/components/ui/Spinner";
 import { getPublicItem, type PublicListing } from "@/lib/items";
 import { isChecklist } from "@/lib/items";
 import { formatRs } from "@/lib/money";
+import { calculateQuote } from "@/lib/pricing";
 import { createBrowserClient } from "@/lib/supabase/client";
-
-type Quote = {
-  rentalPaise: number;
-  renterFeePaise: number;
-  renterTotalPaise: number;
-  lenderCommissionPaise: number;
-  lenderEarningsPaise: number;
-  platformRevenuePaise: number;
-  depositPaise: number;
-};
-
-function calculateQuote({ pricePerDayPaise, days, depositPaise }: {
-  pricePerDayPaise: number;
-  days: number;
-  depositPaise: number;
-}): Quote {
-  const rentalPaise = pricePerDayPaise * days;
-  const renterFeePaise = Math.round(rentalPaise * 0.1 / 100) * 100;
-  const lenderCommissionPaise = Math.round(rentalPaise * 0.1 / 100) * 100;
-  return {
-    rentalPaise,
-    renterFeePaise,
-    renterTotalPaise: rentalPaise + renterFeePaise,
-    lenderCommissionPaise,
-    lenderEarningsPaise: rentalPaise - lenderCommissionPaise,
-    platformRevenuePaise: renterFeePaise + lenderCommissionPaise,
-    depositPaise,
-  };
-}
 
 function formatAge(item: PublicListing): string {
   if (item.manufactured_on) return `Manufactured ${item.manufactured_on}`;

@@ -6,7 +6,7 @@ Neighbourhood item sharing, built with Next.js, TypeScript, Tailwind CSS, and Su
 
 1. Install Node.js 20 or newer and create a Supabase project.
 2. In the Supabase dashboard, open **Project Settings > API** and copy the project URL, anon/public key, and service-role key into the root `.env.local` file. Add the Razorpay test keys if you use payment flows; Phase 1 does not call Razorpay.
-3. In **SQL Editor**, run `supabase/migrations/001_init.sql`, then `supabase/migrations/002_public_read.sql`, then `supabase/seed.sql`.
+3. In **SQL Editor**, run `supabase/migrations/001_init.sql`, `supabase/migrations/002_public_read.sql`, `supabase/migrations/003_deposit_ledger.sql`, then `supabase/seed.sql`.
 4. From the repository root, run `npm install`, `npm run dev`, then open `http://localhost:3000`.
 5. In **Authentication > Providers**, enable Email. Configure email confirmation according to the test setup; when enabled, confirm the signup email before logging in.
 
@@ -28,11 +28,12 @@ Neighbourhood item sharing, built with Next.js, TypeScript, Tailwind CSS, and Su
 
 ### Database scripts
 
-Run `supabase/migrations/001_init.sql`, `supabase/migrations/002_public_read.sql`, then `supabase/seed.sql`. Suggested category prices and all monetary values are integer paise. Seeded impact assumptions are estimates/placeholders; category assumptions are clearly marked and must be researched before being presented as factual.
+Run `supabase/migrations/001_init.sql`, `supabase/migrations/002_public_read.sql`, `supabase/migrations/003_deposit_ledger.sql`, then `supabase/seed.sql`. Suggested category prices and all monetary values are integer paise. Seeded impact assumptions are estimates/placeholders; category assumptions are clearly marked and must be researched before being presented as factual. Booking fees read `renter_fee_pct` and `lender_commission_pct` from `public.config` and fall back to 10% when those keys are absent. Optional booking settings are `auto_accept` (`true` by default) and `cancellation_cutoff_hours` (24 by default).
 
 ### Local commands
 
 - `npm run dev` - local development server
 - `npm run typecheck` - TypeScript validation
+- `npm test` - unit tests
 - `npm run build` - production build
 
