@@ -29,6 +29,13 @@ type DepositDatabase = Omit<Database, "public"> & {
 };
 const depositClient = supabaseAdmin as unknown as SupabaseClient<DepositDatabase>;
 
+function isUniqueViolation(error: unknown): boolean {
+  if (typeof error !== "object" || error === null) return false;
+  const value = error as { code?: unknown; diagnostics?: unknown };
+  if (value.code === "23505") return true;
+  return Array.isArray(value.diagnostics) && value.diagnostics.some(isUniqueViolation);
+}
+
 async function getBookingDeposit(bookingId: string) {
   const { data, error } = await depositClient
     .from("bookings")
@@ -81,7 +88,16 @@ export async function holdDeposit(bookingId: string): Promise<string | null> {
   const existingHold = entries.find((entry) => entry.entry_type === "hold");
   if (existingHold) return existingHold.id;
 
-  const id = await addLedgerEntry(bookingId, "hold", booking.deposit_paise, "Simulated refundable deposit hold");
+  let id: string;
+  try {
+    id = await addLedgerEntry(bookingId, "hold", booking.deposit_paise, "Simulated refundable deposit hold");
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    const concurrentEntries = await getLedgerEntries(bookingId);
+    const concurrentHold = concurrentEntries.find((entry) => entry.entry_type === "hold");
+    if (!concurrentHold) throw error;
+    return concurrentHold.id;
+  }
   const { error } = await supabaseAdmin.from("bookings").update({ deposit_ref: id }).eq("id", bookingId);
   if (error) {
     const diagnostic = reportBookingQueryFailure("lib/deposit", "bookings deposit_ref update", error);

@@ -17,6 +17,7 @@ type Listing = {
   blocked_dates: { start_date: string; end_date: string }[];
 };
 type Quote = {
+  paymentMode: "mock" | "razorpay";
   days: number;
   rentalPaise: number;
   renterFeePaise: number;
@@ -41,6 +42,10 @@ type CheckoutOptions = {
   handler: (result: CheckoutResult) => void;
   modal: { ondismiss: () => void };
   theme: { color: string };
+};
+type MockPayment = {
+  bookingId: string;
+  amountPaise: number;
 };
 
 declare global {
@@ -96,6 +101,8 @@ function BookingForm() {
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [quote, setQuote] = useState<Quote | null>(null);
+  const [paymentMode, setPaymentMode] = useState<"mock" | "razorpay" | null>(null);
+  const [mockPayment, setMockPayment] = useState<MockPayment | null>(null);
   const [busy, setBusy] = useState(false);
   const [checkoutReady, setCheckoutReady] = useState(false);
   const [statusMessage, setStatusMessage] = useState("");
@@ -171,6 +178,8 @@ function BookingForm() {
       const payload = await response.json() as Quote & { error?: string };
       if (!response.ok) throw new Error(payload.error ?? "Could not quote these dates.");
       setQuote(payload);
+      setPaymentMode(payload.paymentMode);
+      setMockPayment(null);
     } catch (quoteError) {
       setError(quoteError instanceof Error ? quoteError.message : "Could not quote these dates.");
     } finally {
@@ -179,8 +188,8 @@ function BookingForm() {
   }
 
   async function pay() {
-    if (!quote || !checkoutReady) {
-      setError("Payment checkout is not ready yet.");
+    if (!quote || !paymentMode || (paymentMode === "razorpay" && !checkoutReady)) {
+      setError(paymentMode === "mock" ? "Get a current quote before paying." : "Payment checkout is not ready yet.");
       return;
     }
     setError("");
@@ -197,13 +206,23 @@ function BookingForm() {
         orderId?: string;
         amountPaise?: number;
         currency?: string;
+        paymentMode?: "mock" | "razorpay";
         keyId?: string;
         error?: string;
       };
-      if (!response.ok || !result.bookingId || !result.orderId || !result.keyId || result.amountPaise === undefined) {
+      if (!response.ok || !result.bookingId || !result.orderId || !result.paymentMode || result.amountPaise === undefined) {
         throw new Error(result.error ?? "Could not start payment.");
       }
+      if (result.paymentMode === "mock") {
+        setPaymentMode("mock");
+        setMockPayment({ bookingId: result.bookingId, amountPaise: result.amountPaise });
+        setStatusMessage("Demo payment is ready. Choose an outcome below.");
+        setBusy(false);
+        return;
+      }
+      if (!result.keyId) throw new Error("Razorpay did not return a checkout key.");
       if (!window.Razorpay) throw new Error("Razorpay checkout did not load. Refresh and try again.");
+      setPaymentMode("razorpay");
       const bookingId = result.bookingId;
       const checkout = new window.Razorpay({
         key: result.keyId,
@@ -239,13 +258,44 @@ function BookingForm() {
     }
   }
 
+  async function simulateMockPayment(outcome: "success" | "failure") {
+    if (!mockPayment) return;
+    setError("");
+    setStatusMessage("");
+    setBusy(true);
+    try {
+      const response = await fetch("/api/payments/mock", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ bookingId: mockPayment.bookingId, outcome }),
+      });
+      const result = await response.json() as { success?: boolean; message?: string; error?: string };
+      if (!response.ok) throw new Error(result.error ?? "Could not simulate this payment.");
+      if (result.success) {
+        router.push(`/bookings/${encodeURIComponent(mockPayment.bookingId)}`);
+        return;
+      }
+      setStatusMessage(result.message ?? "Demo payment failed. Your booking remains requested.");
+    } catch (paymentError) {
+      setError(paymentError instanceof Error ? paymentError.message : "Could not simulate this payment.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   if (loading) return <Spinner label="Loading booking form" />;
   if (error && !item) return <p className="rounded-lg bg-red-50 p-4 text-red-800" role="alert">{error}</p>;
   if (!item) return <p className="rounded-lg bg-slate-100 p-4 text-slate-700">Item not found.</p>;
 
   return (
     <div className="mx-auto max-w-xl space-y-5">
-      <Script src="https://checkout.razorpay.com/v1/checkout.js" onLoad={() => setCheckoutReady(true)} onError={() => setError("Could not load Razorpay checkout.")} />
+      {paymentMode === "razorpay" && (
+        <Script
+          src="https://checkout.razorpay.com/v1/checkout.js"
+          onLoad={() => setCheckoutReady(true)}
+          onError={() => setError("Could not load Razorpay checkout.")}
+        />
+      )}
       <div>
         <p className="text-sm font-medium text-emerald-800">Booking request</p>
         <h1 className="mt-1 text-2xl font-bold">{item.title}</h1>
@@ -303,8 +353,38 @@ function BookingForm() {
           <PriceLine label="TOTAL FEES due now" value={quote.renterTotalPaise} bold />
           <PriceLine label="Refundable deposit (separate)" value={quote.depositPaise} />
           <p className="text-sm text-slate-600">The deposit is held separately from the rental fees and is refunded if there is no damage.</p>
-          <button disabled={busy || !checkoutReady} className="min-h-12 w-full rounded-lg bg-emerald-700 px-4 font-semibold text-white disabled:opacity-50" onClick={pay} type="button">
-            {busy ? "Opening secure checkout…" : checkoutReady ? "Pay rental fees" : "Loading secure checkout…"}
+          <button disabled={busy || !paymentMode || (paymentMode === "razorpay" && !checkoutReady)} className="min-h-12 w-full rounded-lg bg-emerald-700 px-4 font-semibold text-white disabled:opacity-50" onClick={pay} type="button">
+            {busy
+              ? paymentMode === "mock" ? "Preparing demo payment…" : "Opening secure checkout…"
+              : paymentMode === "mock" ? "Continue to demo payment" : checkoutReady ? "Pay rental fees" : "Loading secure checkout…"}
+          </button>
+        </Card>
+      )}
+      {mockPayment && quote && (
+        <Card className="space-y-3 border-2 border-amber-500 bg-amber-50">
+          <p className="rounded-lg bg-amber-200 px-3 py-2 text-center font-bold text-amber-950" role="status">
+            Demo payment: no real money is charged.
+          </p>
+          <h2 className="text-lg font-semibold">Demo payment breakdown</h2>
+          <PriceLine label="Rental" value={quote.rentalPaise} />
+          <PriceLine label="Renter fee" value={quote.renterFeePaise} />
+          <PriceLine label="Amount to pay now" value={mockPayment.amountPaise} bold />
+          <PriceLine label="Refundable deposit (separate)" value={quote.depositPaise} />
+          <button
+            className="min-h-12 w-full rounded-lg bg-emerald-700 px-4 font-semibold text-white disabled:opacity-50"
+            disabled={busy}
+            onClick={() => void simulateMockPayment("success")}
+            type="button"
+          >
+            Simulate successful payment
+          </button>
+          <button
+            className="min-h-12 w-full rounded-lg border border-red-700 bg-white px-4 font-semibold text-red-800 disabled:opacity-50"
+            disabled={busy}
+            onClick={() => void simulateMockPayment("failure")}
+            type="button"
+          >
+            Simulate failed payment
           </button>
         </Card>
       )}

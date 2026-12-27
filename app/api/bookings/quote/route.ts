@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { bookingErrorResponse, unexpectedBookingError } from "@/app/api/bookings/_errors";
 import { BookingOperationError, calculateBookingQuote } from "@/lib/booking-quote";
+import { getPaymentMode } from "@/lib/payment-mode";
 import { createServerClient } from "@/lib/supabase/server";
 
 const route = "api/bookings/quote";
@@ -34,6 +35,7 @@ export async function POST(request: Request) {
       endDate: values.endDate,
     });
     return NextResponse.json({
+      paymentMode: getPaymentMode(),
       days: result.days,
       ...result.quote,
       startDate: values.startDate,

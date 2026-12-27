@@ -5,7 +5,7 @@ Neighbourhood item sharing, built with Next.js, TypeScript, Tailwind CSS, and Su
 ## Running locally
 
 1. Install Node.js 20 or newer and create a Supabase project.
-2. In the Supabase dashboard, open **Project Settings > API** and copy the project URL, anon/public key, and service-role key into the root `.env.local` file. Add the Razorpay test keys if you use payment flows; Phase 1 does not call Razorpay.
+2. In the Supabase dashboard, open **Project Settings > API** and copy the project URL, anon/public key, and service-role key into the root `.env.local` file. Set `PAYMENT_MODE=mock` for demo payments. Set `PAYMENT_MODE=razorpay` and provide both Razorpay test keys to use Razorpay; when the mode is unset, it defaults to Razorpay only if both keys are present.
 3. In **SQL Editor**, run `supabase/migrations/001_init.sql`, `supabase/migrations/002_public_read.sql`, `supabase/migrations/003_deposit_ledger.sql`, then `supabase/seed.sql`.
 4. From the repository root, run `npm install`, `npm run dev`, then open `http://localhost:3000`.
 5. In **Authentication > Providers**, enable Email. Configure email confirmation according to the test setup; when enabled, confirm the signup email before logging in.

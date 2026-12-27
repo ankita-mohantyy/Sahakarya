@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import Razorpay from "razorpay";
 import { NextResponse } from "next/server";
 import { bookingErrorResponse, reportBookingQueryFailure, unexpectedBookingError } from "@/app/api/bookings/_errors";
 import { BookingOperationError, calculateBookingQuote } from "@/lib/booking-quote";
+import { getPaymentMode } from "@/lib/payment-mode";
 import { getRazorpayTestCredentials } from "@/lib/razorpay-test";
 import { createServerClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -36,7 +38,7 @@ export async function POST(request: Request) {
       startDate: values.startDate,
       endDate: values.endDate,
     });
-    const { keyId, keySecret } = getRazorpayTestCredentials();
+    const paymentMode = getPaymentMode();
 
     const { data: booking, error: bookingError } = await supabaseAdmin
       .from("bookings")
@@ -64,16 +66,25 @@ export async function POST(request: Request) {
     }
 
     try {
-      const razorpay = new Razorpay({ key_id: keyId, key_secret: keySecret });
-      const order = await razorpay.orders.create({
-        amount: result.quote.renterTotalPaise,
-        currency: "INR",
-        receipt: booking.id,
-        notes: { booking_id: booking.id },
-      });
+      let orderId: string;
+      let keyId: string | undefined;
+      if (paymentMode === "mock") {
+        orderId = `mock_order_${randomUUID()}`;
+      } else {
+        const credentials = getRazorpayTestCredentials();
+        keyId = credentials.keyId;
+        const razorpay = new Razorpay({ key_id: credentials.keyId, key_secret: credentials.keySecret });
+        const order = await razorpay.orders.create({
+          amount: result.quote.renterTotalPaise,
+          currency: "INR",
+          receipt: booking.id,
+          notes: { booking_id: booking.id },
+        });
+        orderId = order.id;
+      }
       const { error: referenceError } = await supabaseAdmin
         .from("bookings")
-        .update({ payment_ref: order.id })
+        .update({ payment_ref: orderId })
         .eq("id", booking.id);
       if (referenceError) {
         const diagnostic = reportBookingQueryFailure(route, "bookings payment_ref update", referenceError);
@@ -81,10 +92,11 @@ export async function POST(request: Request) {
       }
       return NextResponse.json({
         bookingId: booking.id,
-        orderId: order.id,
+        paymentMode,
+        orderId,
         amountPaise: result.quote.renterTotalPaise,
         currency: "INR",
-        keyId,
+        ...(keyId ? { keyId } : {}),
         quote: result.quote,
       }, { status: 201 });
     } catch (error) {
