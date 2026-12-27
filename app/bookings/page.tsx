@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card } from "@/components/ui/Card";
 import { Badge } from "@/components/ui/Badge";
+import { LoanSlip } from "@/components/ui/LoanSlip";
 import { formatRs } from "@/lib/money";
 import { createServerClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
@@ -62,8 +63,8 @@ export default async function BookingsPage() {
           const borrower = booking.borrower_id === auth.user.id;
           const otherId = borrower ? booking.lender_id : booking.borrower_id;
           return (
-            <Link href={`/bookings/${booking.id}`} key={booking.id}>
-              <Card className="space-y-2 transition hover:border-emerald-600">
+            <Link className="block" href={`/bookings/${booking.id}`} key={booking.id}>
+              <LoanSlip className="space-y-3 p-4 hover:border-indigo/30 sm:p-5">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <h2 className="font-semibold">{itemTitles.get(booking.item_id) ?? "Shared item"}</h2>
@@ -71,9 +72,11 @@ export default async function BookingsPage() {
                   </div>
                   <Badge>{booking.status.replace("_", " ")}</Badge>
                 </div>
-                <p className="text-sm text-slate-700">{booking.start_date} – {booking.end_date} · {booking.days} days</p>
-                <p className="text-sm font-medium">{formatRs(booking.rental_paise + booking.renter_fee_paise)} fees · {formatRs(booking.deposit_paise)} refundable deposit</p>
-              </Card>
+                <p className="text-sm text-slate-700">{booking.start_date} to {booking.end_date} ({booking.days} days)</p>
+                <div className="loan-slip__perforation my-2" />
+                <p className="flex justify-between gap-3 text-sm"><span>Rental and renter fee</span><span className="font-medium">{formatRs(booking.rental_paise + booking.renter_fee_paise)}</span></p>
+                <p className="flex justify-between gap-3 text-sm"><span>Refundable deposit</span><span className="font-medium">{formatRs(booking.deposit_paise)}</span></p>
+              </LoanSlip>
             </Link>
           );
         })}

@@ -3,7 +3,7 @@
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { LoanSlip } from "@/components/ui/LoanSlip";
 import { Spinner } from "@/components/ui/Spinner";
 import { PhotoCapture } from "@/components/trust/PhotoCapture";
 import { ConditionChecklist } from "@/components/trust/ConditionChecklist";
@@ -46,8 +46,10 @@ export default function HandoverPage({ params }: { params: Promise<{ id: string 
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Record handover</h1>
-      <Card className="space-y-5">
+      <LoanSlip className="space-y-5 p-5">
+        <p className="text-sm text-slate-600">Add clear photos and confirm the item’s condition. The booking timeline records when you submit this check.</p>
         <PhotoCapture label="Check-out photos" onChange={setPhotos} />
+        <div className="loan-slip__perforation" />
         <ConditionChecklist value={checklist} onChange={setChecklist} />
         <label className="block space-y-1">
           <span className="text-sm font-semibold">Notes (optional)</span>
@@ -55,9 +57,9 @@ export default function HandoverPage({ params }: { params: Promise<{ id: string 
         </label>
         {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <Button disabled={submitting} onClick={submit} type="button">
-          {submitting ? <Spinner label="Submitting..." /> : "Submit handover"}
+          {submitting ? <Spinner label="Submitting..." /> : "Mark as handed over"}
         </Button>
-      </Card>
+      </LoanSlip>
     </div>
   );
 }

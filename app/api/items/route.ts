@@ -3,12 +3,17 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { failureResponse, reportQueryFailure, reportUnexpectedFailure, type QueryFailure } from "@/app/api/items/_errors";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createServerClient } from "@/lib/supabase/server";
-import type { ConditionOverall, Database } from "@/lib/types";
+import { canLend, getUserRole } from "@/lib/roles";
+import type { ConditionOverall, Database, Json } from "@/lib/types";
 
 const route = "api/items";
 const pageSize = 12;
 const conditionValues: ConditionOverall[] = ["like_new", "good", "fair"];
 const selectItemColumns = "id, owner_id, category_id, title, description, manufactured_on, purchase_year, information, condition_overall, checklist, price_per_day_paise, deposit_paise, pickup_area_id, status, move_out_listing, available_from, created_at";
+const requiredDraftKeys = [
+  "category_id", "title", "description", "manufactured_on", "purchase_year", "condition_overall",
+  "checklist", "price_per_day_paise", "deposit_paise", "pickup_area_id", "move_out_listing", "available_from",
+];
 
 type PublicProfile = Pick<
   Database["public"]["Tables"]["users"]["Row"],
@@ -72,6 +77,67 @@ function invalidReference(query: string, value: string): QueryFailure {
     hint: "Check that the referenced row exists and is publicly readable.",
     code: "MISSING_LISTING_REFERENCE",
   });
+}
+
+function isListingDraft(value: unknown): value is Record<string, unknown> {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+  const draft = value as Record<string, unknown>;
+  if (Object.keys(draft).length !== requiredDraftKeys.length
+    || requiredDraftKeys.some((key) => !Object.prototype.hasOwnProperty.call(draft, key))) return false;
+  return typeof draft.category_id === "string"
+    && typeof draft.title === "string" && draft.title.trim().length >= 2 && draft.title.length <= 120
+    && typeof draft.description === "string" && draft.description.length <= 1000
+    && (draft.manufactured_on === null || typeof draft.manufactured_on === "string")
+    && (draft.purchase_year === null || (typeof draft.purchase_year === "number" && Number.isInteger(draft.purchase_year)
+      && draft.purchase_year >= 1900 && draft.purchase_year <= new Date().getFullYear()))
+    && conditionValues.includes(draft.condition_overall as ConditionOverall)
+    && typeof draft.checklist === "object" && draft.checklist !== null && !Array.isArray(draft.checklist)
+    && Number.isSafeInteger(draft.price_per_day_paise) && Number(draft.price_per_day_paise) >= 0
+    && Number.isSafeInteger(draft.deposit_paise) && Number(draft.deposit_paise) >= 0
+    && typeof draft.pickup_area_id === "string"
+    && typeof draft.move_out_listing === "boolean"
+    && (draft.available_from === null || typeof draft.available_from === "string");
+}
+
+export async function POST(request: Request) {
+  try {
+    const client = await createServerClient();
+    const { data: auth, error: authError } = await client.auth.getUser();
+    if (authError) {
+      console.error(`[${route}] auth.getUser failed`, authError);
+      return NextResponse.json({ error: "Could not verify your session." }, { status: 401 });
+    }
+    if (!auth.user) return NextResponse.json({ error: "Sign in to create a listing." }, { status: 401 });
+
+    let body: unknown;
+    try {
+      body = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Request body must be valid JSON." }, { status: 400 });
+    }
+    if (!isListingDraft(body)) return NextResponse.json({ error: "One or more listing fields are invalid." }, { status: 400 });
+
+    const role = await getUserRole(auth.user.id, supabaseAdmin);
+    if (!canLend(role)) return NextResponse.json({ error: "Switch to lending in your profile to list items." }, { status: 403 });
+
+    const { data: item, error } = await supabaseAdmin.from("items")
+      .insert({
+        ...body,
+        checklist: body.checklist as Json,
+        owner_id: auth.user.id,
+        information: null,
+        status: "active",
+      })
+      .select("*")
+      .single();
+    if (error) {
+      const failure = reportQueryFailure(route, "item insert", error);
+      return failureResponse("Could not create this listing.", [failure]);
+    }
+    return NextResponse.json({ item }, { status: 201 });
+  } catch (error) {
+    return reportUnexpectedFailure(route, "Could not create this listing.", error);
+  }
 }
 
 export async function GET(request: Request) {

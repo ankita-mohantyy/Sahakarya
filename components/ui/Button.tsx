@@ -5,15 +5,15 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 };
 
 const variants = {
-  primary: "bg-emerald-700 text-white hover:bg-emerald-800",
-  secondary: "border border-slate-300 bg-white text-slate-900 hover:bg-slate-50",
-  danger: "bg-red-700 text-white hover:bg-red-800",
+  primary: "bg-indigo text-paper hover:bg-indigo/90",
+  secondary: "border border-indigo/20 bg-paper text-indigo hover:bg-limewash",
+  danger: "bg-madder text-white hover:bg-madder/90",
 };
 
 export function Button({ className = "", variant = "primary", ...props }: ButtonProps) {
   return (
     <button
-      className={`inline-flex min-h-11 items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center rounded px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${variants[variant]} ${className}`}
       {...props}
     />
   );

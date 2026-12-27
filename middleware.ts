@@ -1,12 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import type { Database } from "@/lib/types";
+import { canBorrow, canLend, getUserRole, isAdmin } from "@/lib/roles";
+import type { Database, UserRole } from "@/lib/types";
 
-const protectedPrefixes = ["/items/new", "/bookings", "/profile", "/admin", "/movers", "/impact"];
+const protectedPrefixes = ["/items/new", "/bookings", "/profile", "/admin", "/movers", "/impact", "/dashboard"];
 
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
-  const isProtected = protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+  const isEditListing = /^\/items\/[^/]+\/edit(?:\/|$)/.test(pathname);
+  const isProtected = isEditListing || protectedPrefixes.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`));
   if (!isProtected) return NextResponse.next({ request });
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -40,19 +42,37 @@ export async function middleware(request: NextRequest) {
   }
 
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
-    const { data: profile, error: profileError } = await supabase
-      .from("users")
-      .select("is_admin, is_suspended")
-      .eq("id", user.id)
-      .single();
-    if (profileError) {
-      console.error("Could not verify admin profile:", profileError.message);
-      const redirect = NextResponse.redirect(new URL("/", request.url));
+    try {
+      if (await isAdmin(user, supabase)) return response;
+    } catch (error) {
+      console.error("Could not verify admin profile:", error);
+      return NextResponse.json({ error: "Could not verify admin access." }, { status: 500 });
+    }
+    if (pathname === "/admin" || pathname.startsWith("/admin/")) {
+      const redirect = NextResponse.redirect(new URL("/?roleNotice=admin", request.url));
       for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
       return redirect;
     }
-    if (!profile.is_admin || profile.is_suspended) {
-      const redirect = NextResponse.redirect(new URL("/", request.url));
+  }
+
+  const needsLender = pathname === "/items/new" || isEditListing;
+  const needsBorrower = pathname === "/bookings/new";
+  if (needsLender || needsBorrower) {
+    let role: UserRole | null;
+    try {
+      role = await getUserRole(user.id, supabase);
+    } catch (error) {
+      console.error("Could not verify user role in middleware:", error);
+      return NextResponse.json({ error: "Could not verify your account role." }, { status: 500 });
+    }
+    const allowed = needsLender ? canLend(role) : canBorrow(role);
+    if (!allowed) {
+      const destination = role === null
+        ? "/profile?roleNotice=role"
+        : needsLender
+          ? "/search?roleNotice=lend"
+          : "/dashboard?roleNotice=borrow";
+      const redirect = NextResponse.redirect(new URL(destination, request.url));
       for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
       return redirect;
     }
@@ -62,5 +82,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/items/new/:path*", "/bookings/:path*", "/profile/:path*", "/admin/:path*", "/movers/:path*", "/impact/:path*"],
+  matcher: ["/items/new/:path*", "/items/:id/edit/:path*", "/bookings/:path*", "/profile/:path*", "/admin/:path*", "/movers/:path*", "/impact/:path*", "/dashboard/:path*"],
 };

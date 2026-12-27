@@ -3,7 +3,7 @@
 import { use, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { LoanSlip } from "@/components/ui/LoanSlip";
 import { Spinner } from "@/components/ui/Spinner";
 import { PhotoCapture } from "@/components/trust/PhotoCapture";
 import { ConditionChecklist } from "@/components/trust/ConditionChecklist";
@@ -71,9 +71,12 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Record return</h1>
-      <Card><PhotoCompare checkoutPhotos={checkoutPhotos} returnPhotos={returnPhotos} /></Card>
-      <Card className="space-y-5">
+      <LoanSlip className="space-y-5 p-5">
+        <p className="text-sm text-slate-600">Compare the item with its handover record. The booking timeline records when you submit this check.</p>
+        <PhotoCompare checkoutPhotos={checkoutPhotos} returnPhotos={returnPhotos} />
+        <div className="loan-slip__perforation" />
         <PhotoCapture label="Return photos" onChange={setPhotos} />
+        <div className="loan-slip__perforation" />
         <ConditionChecklist value={checklist} onChange={setChecklist} />
         <label className="block space-y-1">
           <span className="text-sm font-semibold">Notes (optional)</span>
@@ -85,7 +88,7 @@ export default function ReturnPage({ params }: { params: Promise<{ id: string }>
           <Button disabled={submitting} onClick={noDamage} variant="secondary" type="button">No damage</Button>
           <Button disabled={submitting} onClick={() => router.push(`/bookings/${id}/claim`)} variant="danger" type="button">Raise damage claim</Button>
         </div>
-      </Card>
+      </LoanSlip>
     </div>
   );
 }

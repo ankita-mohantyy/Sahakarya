@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import type { ConditionOverall, Database } from "@/lib/types";
+import { canLend, getUserRole } from "@/lib/roles";
+import type { ConditionOverall, Database, UserRole } from "@/lib/types";
 import { failureResponse, reportQueryFailure, reportUnexpectedFailure, type QueryFailure } from "@/app/api/items/_errors";
 
 type ItemUpdate = Partial<Pick<
@@ -80,6 +81,17 @@ async function getOwnerItem(id: string) {
     return { response: failureResponse("Could not verify your session.", [failure]) };
   }
   if (!data.user) return { response: NextResponse.json({ error: "Sign in to manage this listing." }, { status: 401 }) };
+
+  let role: UserRole | null;
+  try {
+    role = await getUserRole(data.user.id, supabaseAdmin);
+  } catch (error) {
+    console.error("[api/items/[id]] role lookup failed", error);
+    return { response: NextResponse.json({ error: "Could not verify your account role." }, { status: 500 }) };
+  }
+  if (!canLend(role)) {
+    return { response: NextResponse.json({ error: "Switch to lending in your profile to manage listings." }, { status: 403 }) };
+  }
 
   const { data: item, error: itemError } = await client
     .from("items").select("owner_id, status").eq("id", id).maybeSingle();

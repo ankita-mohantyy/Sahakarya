@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { LoanSlip } from "@/components/ui/LoanSlip";
 import { Spinner } from "@/components/ui/Spinner";
 import { getPublicItem, type PublicListing } from "@/lib/items";
 import { isChecklist } from "@/lib/items";
@@ -89,7 +90,7 @@ export default function ItemDetailPage() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <p className="text-sm font-medium text-emerald-800">{item.category_name}</p>
-          <h1 className="mt-1 text-2xl font-bold">{item.title}</h1>
+          <h1 className="mt-1 text-3xl font-bold sm:text-4xl">{item.title}</h1>
           <p className="mt-1 text-sm text-slate-600">{item.area_name}, {item.area_city}</p>
         </div>
         {isOwner && <Link className="inline-flex min-h-11 items-center rounded-lg border border-slate-300 px-3 text-sm font-semibold" href={`/items/${item.id}/edit`}>Edit</Link>}
@@ -98,7 +99,7 @@ export default function ItemDetailPage() {
       <Card className="space-y-3">
         {item.photos.length > 0 ? (
           <>
-            <img alt={`${item.title}, photo ${photoIndex + 1} of ${item.photos.length}`} className="max-h-[28rem] w-full rounded-lg bg-slate-100 object-contain" src={item.photos[photoIndex].url} />
+            <img alt={`${item.title}, photo ${photoIndex + 1} of ${item.photos.length}`} className="max-h-[28rem] w-full rounded-2xl bg-slate-100 object-contain" src={item.photos[photoIndex].url} />
             {item.photos.length > 1 && (
               <div aria-label="Listing photos" className="grid grid-cols-6 gap-2">
                 {item.photos.map((photo, index) => (
@@ -148,14 +149,14 @@ export default function ItemDetailPage() {
 
       <Card className="space-y-3">
         <h2 className="text-lg font-semibold">Availability calendar</h2>
-        <p className="text-sm text-slate-600">{monthLabel} · dates shown in local time</p>
+        <p className="text-sm text-slate-600">{monthLabel}. Dates are shown in local time.</p>
         <div aria-label={`${monthLabel} availability`} className="grid grid-cols-7 gap-1 text-center text-xs">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => <span className="py-2 font-semibold text-slate-600" key={day}>{day}</span>)}
           {calendarDays.map((date) => {
             const isoDate = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
             const isBlocked = daysBlocked.has(isoDate) || Boolean(item.available_from && isoDate < item.available_from);
             return (
-              <span aria-label={`${isoDate}: ${isBlocked ? "unavailable" : "available"}`} className={`flex min-h-10 items-center justify-center rounded ${date.getMonth() !== monthStart.getMonth() ? "text-slate-400" : ""} ${isBlocked ? "bg-slate-200 text-slate-500 line-through" : "bg-emerald-50 text-emerald-900"}`} key={isoDate}>
+              <span aria-label={`${isoDate}: ${isBlocked ? "unavailable" : "available"}`} className={`flex min-h-10 items-center justify-center rounded ${date.getMonth() !== monthStart.getMonth() ? "text-slate-400" : ""} ${isBlocked ? "bg-slate-100 text-slate-600 line-through" : "bg-emerald-50 text-emerald-900"}`} key={isoDate}>
                 {date.getDate()}
               </span>
             );
@@ -164,11 +165,15 @@ export default function ItemDetailPage() {
         <p className="text-xs text-slate-600">Green dates are available; crossed-out dates are unavailable.</p>
       </Card>
 
-      <Card className="space-y-2">
-        <h2 className="text-lg font-semibold">Indicative 3-day price</h2>
+      <LoanSlip className="space-y-3 p-5">
+        <div>
+          <h2 className="text-lg font-semibold">Indicative 3-day price</h2>
+          <p className="mt-1 text-sm text-slate-600">Your loan estimate</p>
+        </div>
         <PriceLine label="Rental (3 days)" paise={quote.rentalPaise} />
         <PriceLine label="Renter fee (illustrative)" paise={quote.renterFeePaise} />
-        <PriceLine label="Payable before refundable deposit" paise={quote.renterTotalPaise} bold />
+        <PriceLine label="Fees before deposit" paise={quote.renterTotalPaise} bold />
+        <div aria-hidden="true" className="loan-slip__perforation my-3" />
         <PriceLine label="Refundable deposit (held separately)" paise={quote.depositPaise} />
         <details className="pt-1 text-sm text-slate-600">
           <summary className="min-h-11 cursor-pointer py-3 font-medium">Illustrative lender and platform amounts</summary>
@@ -177,10 +182,10 @@ export default function ItemDetailPage() {
           <PriceLine label="Platform revenue" paise={quote.platformRevenuePaise} />
         </details>
         <p className="text-xs text-slate-600">Illustrative estimate using placeholder 10% fees; gateway fees are not included.</p>
-      </Card>
+      </LoanSlip>
 
       <Link className="inline-flex min-h-12 w-full items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800" href={`/bookings/new?item=${encodeURIComponent(item.id)}`}>
-        Book this item
+        Request this item
       </Link>
     </div>
   );

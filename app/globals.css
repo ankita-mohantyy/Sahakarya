@@ -2,13 +2,40 @@
 @tailwind components;
 @tailwind utilities;
 
-html {
+:root {
   color-scheme: light;
+  --limewash: #e8ede7;
+  --paper: #f9faf6;
+  --indigo: #222e5e;
+  --neem: #3e6b57;
+  --turmeric: #e3a72f;
+  --madder: #a63a32;
+  --ink-soft: #5b6480;
+  --hairline: rgb(34 46 94 / 15%);
+}
+
+html {
+  background: var(--limewash);
+  color: var(--indigo);
 }
 
 body {
   margin: 0;
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--limewash);
+  color: var(--indigo);
+  font-family: var(--font-public-sans), sans-serif;
+}
+
+p {
+  max-width: 75ch;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-bricolage), sans-serif;
+  letter-spacing: -0.035em;
 }
 
 button,
@@ -16,4 +43,72 @@ input,
 select,
 textarea {
   font: inherit;
+}
+
+button,
+a,
+input,
+select,
+textarea {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 3px solid var(--turmeric);
+  outline-offset: 3px;
+}
+
+::selection {
+  background: var(--turmeric);
+  color: var(--indigo);
+}
+
+.loan-slip {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.loan-slip::before,
+.loan-slip::after {
+  position: absolute;
+  top: 50%;
+  z-index: 1;
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--hairline);
+  border-radius: 9999px;
+  background: var(--limewash);
+  content: "";
+  transform: translateY(-50%);
+}
+
+.loan-slip::before {
+  left: -10px;
+}
+
+.loan-slip::after {
+  right: -10px;
+}
+
+.loan-slip__perforation {
+  border-top: 1px dashed rgb(34 46 94 / 35%);
+}
+
+.loan-stamp {
+  display: inline-flex;
+  transform: rotate(-5deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

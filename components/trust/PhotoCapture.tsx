@@ -55,7 +55,7 @@ export function PhotoCapture({ label = "Capture photos", onChange }: PhotoCaptur
           {files.map((file) => (
             <img
               alt="Selected condition photo"
-              className="h-24 w-full rounded-lg object-cover"
+              className="h-24 w-full rounded-2xl object-cover"
               key={`${file.name}-${file.size}`}
               src={URL.createObjectURL(file)}
             />

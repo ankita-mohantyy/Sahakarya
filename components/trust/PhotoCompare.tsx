@@ -21,7 +21,7 @@ function PhotoColumn({ label, photos }: { label: string; photos: string[] }) {
       ) : (
         <div className="grid grid-cols-2 gap-2">
           {photos.map((photo) => (
-            <img alt={`${label} for booking`} className="h-36 w-full rounded-lg object-cover" key={photo} src={photo} />
+            <img alt={`${label} for booking`} className="h-36 w-full rounded-2xl object-cover" key={photo} src={photo} />
           ))}
         </div>
       )}

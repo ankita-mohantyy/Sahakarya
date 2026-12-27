@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Spinner } from "@/components/ui/Spinner";
 import { createBrowserClient } from "@/lib/supabase/client";
+import { canLend, isUserRole } from "@/lib/roles";
 import type { Database } from "@/lib/types";
 
 type Profile = Database["public"]["Tables"]["users"]["Row"];
@@ -82,9 +83,15 @@ export default function ProfilePage() {
     const name = String(formData.get("name") ?? "").trim();
     const avatarUrl = String(formData.get("avatar_url") ?? "").trim();
     const areaId = String(formData.get("area_id") ?? "");
+    const roleValue = String(formData.get("role") ?? "");
+    if (!isUserRole(roleValue)) {
+      setError("Choose borrower, lender or both.");
+      setSaving(false);
+      return;
+    }
     const { data, error: updateError } = await createBrowserClient()
       .from("users")
-      .update({ name, avatar_url: avatarUrl || null, area_id: areaId || null })
+      .update({ name, avatar_url: avatarUrl || null, area_id: areaId || null, role: roleValue })
       .eq("id", profile.id)
       .select("*")
       .single();
@@ -96,6 +103,7 @@ export default function ProfilePage() {
       setAvatarFailed(false);
       setAreaName(areas.find((area) => area.id === data.area_id)?.name ?? "");
       setSaveMessage("Profile saved.");
+      window.dispatchEvent(new Event("sahakarya:account-updated"));
     }
     setSaving(false);
   }
@@ -113,7 +121,7 @@ export default function ProfilePage() {
 
   return (
     <div className="space-y-5">
-      <h1 className="text-2xl font-bold">Your profile</h1>
+      <h1 className="text-3xl font-bold sm:text-4xl">Your profile</h1>
       <Card>
         <div className="flex items-center gap-4">
           {profile.avatar_url && !avatarFailed ? (
@@ -131,6 +139,7 @@ export default function ProfilePage() {
         <div className="mt-5 flex flex-wrap gap-2">
           <Badge>ShareScore {Number(profile.sharescore).toFixed(0)}</Badge>
           <Badge>{profile.eligible_loans} completed loans</Badge>
+          {profile.is_admin && <Badge>Administrator</Badge>}
         </div>
       </Card>
 
@@ -152,6 +161,14 @@ export default function ProfilePage() {
               {areas.map((area) => <option key={area.id} value={area.id}>{area.name}, {area.city}</option>)}
             </select>
           </label>
+          <label className="block space-y-1 text-sm font-medium">
+            <span>How you use Sahakarya</span>
+            <select className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3" defaultValue={profile.role} name="role" required>
+              <option value="borrower">Borrower</option>
+              <option value="lender">Lender</option>
+              <option value="both">Both</option>
+            </select>
+          </label>
           {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
           {saveMessage && <p className="text-sm text-emerald-800" role="status">{saveMessage}</p>}
           <Button disabled={saving} type="submit">{saving ? "Saving..." : "Save profile"}</Button>
@@ -162,7 +179,7 @@ export default function ProfilePage() {
         <Card>
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="text-lg font-semibold">Your items</h2>
-            <Link className="text-sm font-semibold text-emerald-800 underline" href="/items/new">Add item</Link>
+            {canLend(profile.role) && <Link className="text-sm font-semibold text-emerald-800 underline" href="/items/new">Add item</Link>}
           </div>
           {items.length === 0 ? (
             <p className="text-sm text-slate-600">You have not listed any items yet.</p>

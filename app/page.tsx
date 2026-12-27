@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Card } from "@/components/ui/Card";
 import { getImpactSummary } from "@/lib/impact";
 import { formatRs } from "@/lib/money";
 
@@ -14,38 +13,61 @@ export default async function HomePage() {
     impactError = error instanceof Error ? error.message : "Impact numbers are temporarily unavailable.";
   }
 
-  const entries = [
-    { label: "Lend an item", href: "/items/new", style: "bg-emerald-700 text-white" },
-    { label: "Borrow an item", href: "/search", style: "border border-emerald-700 text-emerald-800" },
-    { label: "I'm moving out", href: "/movers?mode=out", style: "border border-slate-300 text-slate-900" },
-    { label: "I'm new here", href: "/movers?mode=in", style: "border border-slate-300 text-slate-900" },
-  ];
   const steps = [
-    "List",
-    "Search and book",
-    "Pay fee + deposit",
-    "Check-out photos",
-    "Return check",
-    "Rate and ShareScore",
+    ["List", "A neighbour adds an item they can share."],
+    ["Find", "Choose an item and dates that work for you."],
+    ["Request", "Send the lender a booking request."],
+    ["Confirm", "Pay the rental fee and refundable deposit."],
+    ["Handover", "Both neighbours record the item’s condition."],
+    ["Return", "Log the return and rate the exchange."],
   ];
 
   return (
-    <div className="space-y-8">
-      <section className="rounded-2xl bg-emerald-900 px-5 py-10 text-white sm:px-8">
-        <p className="text-sm font-semibold text-emerald-200">Share more. Own less.</p>
-        <h1 className="mt-2 max-w-xl text-3xl font-bold sm:text-5xl">Sahakarya: borrow what you need, lend what you have.</h1>
-        <p className="mt-4 max-w-xl text-sm text-emerald-50">A neighbourhood sharing community for Bengaluru.</p>
-        <div className="mt-6 grid grid-cols-2 gap-3">
-          {entries.map((entry) => (
-            <Link className={`flex min-h-14 items-center justify-center rounded-lg px-3 text-center text-sm font-semibold ${entry.style}`} href={entry.href} key={entry.label}>
-              {entry.label}
-            </Link>
-          ))}
+    <div className="space-y-12">
+      <section className="border-y border-indigo/15 py-9 sm:py-14">
+        <div className="max-w-3xl">
+          <h1 className="max-w-2xl text-4xl font-bold leading-[1.05] sm:text-6xl">Borrow from a neighbour, not a shop.</h1>
+          <p className="mt-5 max-w-xl text-base leading-7 text-ink-soft">
+            Find useful things nearby, share what you own, and keep each loan clear from handover to return.
+          </p>
+        </div>
+        <Link aria-label="Search items by area and dates" className="mt-8 grid min-h-16 gap-3 border border-indigo/20 bg-paper p-3 sm:grid-cols-[1.2fr_1fr_auto] sm:items-center sm:p-2 sm:pl-4" href="/search">
+          <span className="text-sm">
+            <span className="block font-semibold text-indigo">Area</span>
+            <span className="text-ink-soft">Choose a neighbourhood</span>
+          </span>
+          <span className="border-t border-indigo/15 pt-2 text-sm sm:border-l sm:border-t-0 sm:pl-4 sm:pt-0">
+            <span className="block font-semibold text-indigo">Dates</span>
+            <span className="text-ink-soft">When do you need it?</span>
+          </span>
+          <span className="flex min-h-11 items-center justify-center rounded bg-indigo px-5 text-sm font-semibold text-paper">Search items</span>
+        </Link>
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm font-semibold">
+          <Link className="min-h-11 content-center text-neem underline underline-offset-4" href="/items/new">List an item</Link>
+          <Link className="min-h-11 content-center text-indigo underline underline-offset-4" href="/movers?mode=out">Moving out?</Link>
+          <Link className="min-h-11 content-center text-indigo underline underline-offset-4" href="/movers?mode=in">New to the area?</Link>
         </div>
       </section>
 
-      {summary ? (
-        <section aria-label="Live community impact" className="grid grid-cols-2 gap-3 rounded-xl border border-emerald-100 bg-emerald-50 p-4 sm:grid-cols-5">
+      <section aria-label="How a neighbourhood loan works">
+        <h2 className="text-2xl font-bold">A clear trail for every loan</h2>
+        <ol className="mt-5 grid gap-0 sm:grid-cols-2 lg:grid-cols-3">
+          {steps.map(([title, description], index) => (
+            <li className="flex gap-4 border-t border-indigo/15 py-4 sm:pr-5" key={title}>
+              <span className="font-heading text-2xl font-bold text-neem">{String(index + 1).padStart(2, "0")}</span>
+              <div>
+                <h3 className="font-semibold">{title}</h3>
+                <p className="mt-1 text-sm leading-6 text-ink-soft">{description}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </section>
+
+      <section aria-label="Live community impact">
+        <h2 className="text-2xl font-bold">What neighbours have shared</h2>
+        {summary ? (
+          <div className="mt-5 grid grid-cols-2 gap-x-5 sm:grid-cols-3 lg:grid-cols-5">
           {[
             ["Shared transactions", summary.sharedTransactions],
             ["Repeat use", summary.repeatUse],
@@ -53,27 +75,14 @@ export default async function HomePage() {
             ["Est. savings", formatRs(summary.estimatedSavingsPaise)],
             ["Est. CO2e", `${summary.estimatedCo2eKg.toLocaleString("en-IN", { maximumFractionDigits: 1 })} kg`],
           ].map(([label, value]) => (
-            <div key={String(label)}>
-              <p className="text-xs text-emerald-900">{label}</p>
-              <p className="mt-1 font-bold text-emerald-950">{value}</p>
+            <div className="border-t border-indigo/15 py-4" key={String(label)}>
+              <p className="text-sm text-ink-soft">{label}</p>
+              <p className="mt-2 font-heading text-2xl font-bold text-indigo">{value}</p>
             </div>
           ))}
-          <p className="col-span-full text-xs text-emerald-900">Estimates based on borrower self-reports and category assumptions.</p>
-        </section>
-      ) : (
-        <Card><p className="text-sm text-slate-600">{impactError}</p></Card>
-      )}
-
-      <section>
-        <h2 className="text-xl font-bold">How it works</h2>
-        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          {steps.map((step, index) => (
-            <Card className="p-3" key={step}>
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-xs font-bold text-emerald-900">{index + 1}</span>
-              <p className="mt-2 text-sm font-semibold">{step}</p>
-            </Card>
-          ))}
-        </div>
+          <p className="col-span-full text-xs text-ink-soft">Estimates based on borrower self-reports and category assumptions.</p>
+          </div>
+        ) : <p className="mt-4 text-sm text-madder" role="alert">{impactError}</p>}
       </section>
     </div>
   );

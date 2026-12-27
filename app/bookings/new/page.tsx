@@ -4,6 +4,7 @@ import Script from "next/script";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/Card";
+import { LoanSlip } from "@/components/ui/LoanSlip";
 import { Spinner } from "@/components/ui/Spinner";
 import { formatRs } from "@/lib/money";
 
@@ -300,14 +301,14 @@ function BookingForm() {
         <p className="text-sm font-medium text-emerald-800">Booking request</p>
         <h1 className="mt-1 text-2xl font-bold">{item.title}</h1>
       </div>
-      {item.photos[0] && <img alt={item.title} src={item.photos[0].url} className="max-h-64 w-full rounded-xl bg-slate-100 object-cover" />}
+      {item.photos[0] && <img alt={item.title} src={item.photos[0].url} className="max-h-64 w-full rounded-2xl bg-slate-100 object-cover" />}
       <Card>
         <form className="space-y-4" onSubmit={getQuote}>
           <div className="space-y-2">
             <p className="text-sm font-semibold">Choose your dates</p>
             <p className="text-sm text-slate-600" aria-live="polite">
               {startDate ? `Start: ${startDate}` : "Choose a start date"}
-              {endDate ? ` · End: ${endDate}` : startDate ? " · Choose an end date" : ""}
+              {endDate ? `. End: ${endDate}` : startDate ? ". Choose an end date" : ""}
             </p>
             {startDate && <button className="min-h-10 text-sm font-semibold text-emerald-800 underline" onClick={() => { setSelectingStart(true); setEndDate(""); setQuote(null); }} type="button">Choose a different start date</button>}
             <div className="flex items-center justify-between">
@@ -346,29 +347,34 @@ function BookingForm() {
       </Card>
 
       {quote && (
-        <Card className="space-y-3">
-          <h2 className="text-lg font-semibold">Price breakdown · {quote.days} days</h2>
+        <LoanSlip className="space-y-3 p-5">
+          <div>
+            <h2 className="text-lg font-semibold">Price breakdown</h2>
+            <p className="mt-1 text-sm text-slate-600">{quote.days} days</p>
+          </div>
           <PriceLine label="Rental" value={quote.rentalPaise} />
           <PriceLine label="Renter fee" value={quote.renterFeePaise} />
-          <PriceLine label="TOTAL FEES due now" value={quote.renterTotalPaise} bold />
-          <PriceLine label="Refundable deposit (separate)" value={quote.depositPaise} />
+          <PriceLine label="Fees due now" value={quote.renterTotalPaise} bold />
+          <div className="loan-slip__perforation my-3" />
+          <PriceLine label="Refundable deposit (held separately)" value={quote.depositPaise} />
           <p className="text-sm text-slate-600">The deposit is held separately from the rental fees and is refunded if there is no damage.</p>
           <button disabled={busy || !paymentMode || (paymentMode === "razorpay" && !checkoutReady)} className="min-h-12 w-full rounded-lg bg-emerald-700 px-4 font-semibold text-white disabled:opacity-50" onClick={pay} type="button">
             {busy
               ? paymentMode === "mock" ? "Preparing demo payment…" : "Opening secure checkout…"
-              : paymentMode === "mock" ? "Continue to demo payment" : checkoutReady ? "Pay rental fees" : "Loading secure checkout…"}
+              : paymentMode === "mock" ? "Continue to demo payment" : checkoutReady ? "Pay deposit and fees" : "Loading secure checkout…"}
           </button>
-        </Card>
+        </LoanSlip>
       )}
       {mockPayment && quote && (
-        <Card className="space-y-3 border-2 border-amber-500 bg-amber-50">
-          <p className="rounded-lg bg-amber-200 px-3 py-2 text-center font-bold text-amber-950" role="status">
+        <LoanSlip className="space-y-3 border-turmeric bg-amber-50 p-5">
+          <p className="border border-amber-400 bg-amber-100 px-3 py-2 text-center font-bold text-amber-950" role="status">
             Demo payment: no real money is charged.
           </p>
           <h2 className="text-lg font-semibold">Demo payment breakdown</h2>
           <PriceLine label="Rental" value={quote.rentalPaise} />
           <PriceLine label="Renter fee" value={quote.renterFeePaise} />
           <PriceLine label="Amount to pay now" value={mockPayment.amountPaise} bold />
+          <div className="loan-slip__perforation my-3" />
           <PriceLine label="Refundable deposit (separate)" value={quote.depositPaise} />
           <button
             className="min-h-12 w-full rounded-lg bg-emerald-700 px-4 font-semibold text-white disabled:opacity-50"
@@ -386,7 +392,7 @@ function BookingForm() {
           >
             Simulate failed payment
           </button>
-        </Card>
+        </LoanSlip>
       )}
     </div>
   );

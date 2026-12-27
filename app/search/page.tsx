@@ -133,22 +133,22 @@ export default function SearchPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold">Find something nearby</h1>
-        <p className="mt-1 text-sm text-slate-600">Search local listings and check dates before you book.</p>
+        <h1 className="text-3xl font-bold sm:text-4xl">Find something nearby</h1>
+        <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-600">Choose an area, dates and the kind of item you need.</p>
       </div>
 
       <Card>
-        <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => void runSearch(event)}>
+        <form className="grid gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={(event) => void runSearch(event)}>
           <label className="space-y-1 text-sm font-medium">
             <span>Pickup area</span>
-            <select className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3" onChange={(event) => setAreaId(event.target.value)} value={areaId}>
+            <select className="min-h-11 w-full rounded border border-indigo/25 bg-paper px-3" onChange={(event) => setAreaId(event.target.value)} value={areaId}>
               <option value="">All areas</option>
-              {areas.map((area) => <option key={area.id} value={area.id}>{area.name}, {area.city}{area.pincode ? ` · ${area.pincode}` : ""}</option>)}
+              {areas.map((area) => <option key={area.id} value={area.id}>{area.name}, {area.city}{area.pincode ? ` (${area.pincode})` : ""}</option>)}
             </select>
           </label>
           <label className="space-y-1 text-sm font-medium">
             <span>Category</span>
-            <select className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3" onChange={(event) => setCategoryId(event.target.value)} value={categoryId}>
+            <select className="min-h-11 w-full rounded border border-indigo/25 bg-paper px-3" onChange={(event) => setCategoryId(event.target.value)} value={categoryId}>
               <option value="">All categories</option>
               {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
             </select>
@@ -171,7 +171,7 @@ export default function SearchPage() {
           </label>
           <label className="space-y-1 text-sm font-medium">
             <span>Condition</span>
-            <select className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3" onChange={(event) => setCondition(event.target.value)} value={condition}>
+            <select className="min-h-11 w-full rounded border border-indigo/25 bg-paper px-3" onChange={(event) => setCondition(event.target.value)} value={condition}>
               <option value="">Any condition</option>
               <option value="like_new">Like new</option>
               <option value="good">Good</option>
@@ -182,44 +182,55 @@ export default function SearchPage() {
             <span>Minimum lender ShareScore</span>
             <Input max={100} min={0} onChange={(event) => setMinShareScore(event.target.value)} placeholder="Any score" step={5} type="number" value={minShareScore} />
           </label>
-          <Button className="w-full sm:col-span-2" disabled={loading} type="submit">{loading ? "Searching..." : "Search listings"}</Button>
+          <Button className="w-full sm:col-span-2 lg:col-span-4" disabled={loading} type="submit">{loading ? "Searching..." : "Search listings"}</Button>
         </form>
       </Card>
 
       {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{error}</p>}
       {loading ? <Spinner label="Searching listings" /> : items.length === 0 ? (
-        <Card><p className="text-slate-700">No listings match those filters yet. Try widening the dates or price range.</p></Card>
+        <div className="border-y border-indigo/15 py-6">
+          <p className="max-w-2xl text-slate-700">No items match these dates and filters. Try nearby areas, a wider date range or list an item yourself.</p>
+          <Link className="mt-3 inline-flex min-h-11 items-center font-semibold text-neem underline underline-offset-4" href="/items/new">List an item</Link>
+        </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-4">
           <p className="text-sm text-slate-600">{items.length} listing{items.length === 1 ? "" : "s"} shown</p>
-          {items.map((item) => (
-            <Link className="block rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-700" href={`/items/${item.id}`} key={item.id}>
-              <Card className="flex gap-3 transition hover:border-emerald-700">
-                {item.photos[0] ? (
-                  <img alt={item.title} className="h-28 w-28 shrink-0 rounded-lg bg-slate-100 object-cover" src={item.photos[0].url} />
-                ) : (
-                  <div aria-label="No listing photo" className="flex h-28 w-28 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-xs text-slate-500">No photo</div>
-                )}
-                <div className="min-w-0 flex-1">
-                  <p className="text-xs font-medium text-emerald-800">{item.category_name}</p>
-                  <h2 className="line-clamp-2 font-semibold">{item.title}</h2>
-                  <p className="mt-1 text-sm font-bold">{formatRs(item.price_per_day_paise)} <span className="font-normal text-slate-600">/ day</span></p>
-                  <p className="mt-1 text-xs text-slate-600">{item.area_name} · {ageLabel(item)}</p>
-                  <div className="mt-2 flex items-center gap-2">
-                    {item.lender_avatar_url ? (
-                      <img alt="" className="h-7 w-7 rounded-full object-cover" src={item.lender_avatar_url} />
+          <div className="grid gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {items.map((item) => (
+              <Link className="group block min-w-0 focus-visible:outline-offset-4" href={`/items/${item.id}`} key={item.id}>
+                <article>
+                  <div className="relative aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100">
+                    {item.photos[0] ? (
+                      <img alt={item.title} className="h-full w-full object-cover" src={item.photos[0].url} />
                     ) : (
-                      <span aria-hidden="true" className="flex h-7 w-7 items-center justify-center rounded-full bg-emerald-100 text-xs font-semibold text-emerald-900">
-                        {item.lender_name.slice(0, 1).toUpperCase()}
-                      </span>
+                      <div aria-label="No listing photo" className="flex h-full w-full items-center justify-center text-sm text-slate-600">No photo available</div>
                     )}
-                    <span className="min-w-0 text-xs text-slate-700">{item.lender_name}</span>
-                    <Badge>{item.lender_sharescore === null ? "ShareScore unavailable" : `ShareScore ${item.lender_sharescore.toFixed(0)}`}</Badge>
+                    <Badge className="absolute left-3 top-3 border-paper/60 bg-paper text-indigo">
+                      {item.condition_overall === "like_new" ? "Like new" : item.condition_overall === "fair" ? "Fair" : "Good"}
+                    </Badge>
                   </div>
-                </div>
-              </Card>
-            </Link>
-          ))}
+                  <div className="border-b border-indigo/15 py-3">
+                    <p className="text-xs text-neem">{item.category_name}</p>
+                    <h2 className="mt-1 text-lg font-semibold group-hover:underline group-hover:underline-offset-4">{item.title}</h2>
+                    <p className="mt-2 font-semibold">{formatRs(item.price_per_day_paise)} <span className="text-sm font-normal text-slate-600">per day</span></p>
+                    <p className="mt-1 text-sm text-slate-600">{item.area_name}</p>
+                    <p className="text-sm text-slate-600">{ageLabel(item)}</p>
+                    <div className="mt-3 flex items-center gap-2">
+                      {item.lender_avatar_url ? (
+                        <img alt="" className="h-8 w-8 rounded-full object-cover" src={item.lender_avatar_url} />
+                      ) : (
+                        <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-neem/15 text-xs font-semibold text-neem">
+                          {item.lender_name.slice(0, 1).toUpperCase()}
+                        </span>
+                      )}
+                      <span className="min-w-0 text-sm text-slate-700">{item.lender_name}</span>
+                      <Badge className="ml-auto">{item.lender_sharescore === null ? "Score unavailable" : `ShareScore ${item.lender_sharescore.toFixed(0)}`}</Badge>
+                    </div>
+                  </div>
+                </article>
+              </Link>
+            ))}
+          </div>
           {hasMore && (
             <Button className="w-full" disabled={loadingMore} onClick={() => void loadMore()} variant="secondary">
               {loadingMore ? "Loading..." : "Load more"}

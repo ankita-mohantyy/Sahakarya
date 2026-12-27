@@ -3,8 +3,27 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { formatRs } from "@/lib/money";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { isAdmin } from "@/lib/roles";
+import { createServerClient } from "@/lib/supabase/server";
+import { redirect } from "next/navigation";
 
 export default async function AdminClaimsPage() {
+  const client = await createServerClient();
+  const { data: auth, error: authError } = await client.auth.getUser();
+  if (authError) {
+    console.error("[admin/claims page] auth.getUser failed", authError);
+    return <p role="alert" className="border border-madder/30 bg-paper p-4 text-madder">Could not verify your session.</p>;
+  }
+  if (!auth.user) redirect("/login?next=%2Fadmin%2Fclaims");
+  let admin = false;
+  try {
+    admin = await isAdmin(auth.user, supabaseAdmin);
+  } catch (error) {
+    console.error("[admin/claims page] admin lookup failed", error);
+    return <p role="alert" className="border border-madder/30 bg-paper p-4 text-madder">Could not verify admin access.</p>;
+  }
+  if (!admin) redirect("/?roleNotice=admin");
+
   const { data: claims, error } = await supabaseAdmin
     .from("damage_claims")
     .select("id, booking_id, description, claimed_amount_paise, status, created_at")

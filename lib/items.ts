@@ -141,25 +141,17 @@ export async function createItem(draft: ItemDraft, photos: File[]): Promise<Item
   if (authError) throw logSupabaseFailure("auth.getUser", authError);
   if (!authData.user) throw new Error("Sign in to create a listing.");
 
-  const { data: item, error: itemError } = await supabase
-    .from("items")
-    .insert({
-      ...draft,
-      owner_id: authData.user.id,
-      status: "active",
-      information: null,
-    })
-    .select("*")
-    .single();
-  if (itemError) throw logSupabaseFailure("items insert", itemError);
-  if (!item) {
-    throw logSupabaseFailure("items insert", {
-      message: "No item row was returned after insert.",
-      details: null,
-      hint: null,
-      code: "EMPTY_ITEM_INSERT_RESULT",
-    });
+  const createResponse = await fetch("/api/items", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(draft),
+  });
+  const createPayload = await createResponse.json() as { item?: Item; error?: string; debug?: unknown };
+  if (!createResponse.ok || !createPayload.item) {
+    logApiFailure("createItem API request", { status: createResponse.status, payload: createPayload });
+    throw new Error(createPayload.error ?? "Could not create the listing.");
   }
+  const item = createPayload.item;
 
   const uploadedPaths: string[] = [];
   try {

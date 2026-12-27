@@ -5,8 +5,27 @@ import { PhotoCompare } from "@/components/trust/PhotoCompare";
 import { formatRs } from "@/lib/money";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { ClaimReviewForm } from "./ClaimReviewForm";
+import { createServerClient } from "@/lib/supabase/server";
+import { isAdmin } from "@/lib/roles";
+import { redirect } from "next/navigation";
 
 export default async function AdminClaimDetailPage({ params }: { params: Promise<{ id: string }> }) {
+  const client = await createServerClient();
+  const { data: auth, error: authError } = await client.auth.getUser();
+  if (authError) {
+    console.error("[admin/claims/[id] page] auth.getUser failed", authError);
+    return <p role="alert" className="border border-madder/30 bg-paper p-4 text-madder">Could not verify your session.</p>;
+  }
+  if (!auth.user) redirect("/login?next=%2Fadmin%2Fclaims");
+  let admin = false;
+  try {
+    admin = await isAdmin(auth.user, supabaseAdmin);
+  } catch (error) {
+    console.error("[admin/claims/[id] page] admin lookup failed", error);
+    return <p role="alert" className="border border-madder/30 bg-paper p-4 text-madder">Could not verify admin access.</p>;
+  }
+  if (!admin) redirect("/?roleNotice=admin");
+
   const { id } = await params;
   const claimResult = await supabaseAdmin.from("damage_claims").select("*").eq("id", id).maybeSingle();
   if (claimResult.error) return <p role="alert" className="rounded-lg bg-red-50 p-4 text-red-800">Could not load this claim.</p>;

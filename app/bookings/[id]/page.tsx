@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import { LoanSlip } from "@/components/ui/LoanSlip";
 import { CancelBookingButton } from "@/components/bookings/CancelBookingButton";
 import { BookingDecisionButtons } from "@/components/bookings/BookingDecisionButtons";
 import { formatRs } from "@/lib/money";
@@ -68,17 +69,21 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
       </div>
       {(itemResult.error || profileResult.error || timelineResult.error) && <p role="alert" className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Some details or timeline events could not be loaded.</p>}
 
-      <Card className="space-y-2">
-        <h2 className="font-semibold">Dates and cost</h2>
-        <p>{booking.start_date} – {booking.end_date} · {booking.days} days</p>
+      <LoanSlip className="space-y-3 p-5" stamp={booking.status === "completed" ? "returned" : booking.status === "disputed" ? "disputed" : undefined}>
+        <div className="pr-28">
+          <h2 className="font-semibold">Booking summary</h2>
+          <p className="mt-1 text-sm text-slate-600">{booking.start_date} to {booking.end_date}</p>
+          <p className="text-sm text-slate-600">{booking.days} days</p>
+        </div>
         <MoneyLine label="Rental" value={booking.rental_paise} />
         <MoneyLine label="Renter fee" value={booking.renter_fee_paise} />
         <MoneyLine label="Fees paid" value={booking.rental_paise + booking.renter_fee_paise} bold />
+        <div className="loan-slip__perforation my-3" />
         <MoneyLine label="Refundable deposit (held separately)" value={booking.deposit_paise} />
-      </Card>
+      </LoanSlip>
 
-      <Card className="space-y-3">
-        <h2 className="font-semibold">Booking timeline</h2>
+      <LoanSlip className="space-y-3 p-5">
+        <h2 className="pr-32 font-semibold">Booking timeline</h2>
         <ol className="space-y-2">
           {statusLabels.map((status, index) => {
             const current = booking.status === status;
@@ -91,11 +96,12 @@ export default async function BookingDetailPage({ params }: { params: Promise<{ 
           })}
         </ol>
         {timelineResult.data?.map((event, index) => (
-          <p className="border-t border-slate-100 pt-2 text-xs text-slate-600" key={`${event.created_at}-${index}`}>
-            {event.action.replaceAll("_", " ")} · {new Date(event.created_at).toLocaleString()}
+          <p className="border-t border-indigo/10 pt-2 text-xs text-slate-600" key={`${event.created_at}-${index}`}>
+          <span className="block">{event.action.replaceAll("_", " ")}</span>
+          <time dateTime={event.created_at}>{new Date(event.created_at).toLocaleString()}</time>
           </p>
         ))}
-      </Card>
+      </LoanSlip>
 
       <div className="flex flex-wrap gap-2">
         {booking.status === "confirmed" && <ActionLink href={`/bookings/${id}/handover`}>Record handover</ActionLink>}

@@ -21,6 +21,7 @@ export type BookingStatus =
 export type ConditionStage = "checkout" | "return";
 export type DamageClaimStatus = "open" | "approved_full" | "approved_partial" | "rejected";
 export type WouldHaveBought = "yes" | "no" | "not_sure";
+export type UserRole = "borrower" | "lender" | "both";
 
 type Table<Row, Insert = Partial<Row>, Update = Partial<Insert>> = {
   Row: Row;
@@ -59,6 +60,7 @@ export interface Database {
         email: string | null;
         avatar_url: string | null;
         area_id: string | null;
+        role: UserRole;
         is_verified: boolean;
         sharescore: number;
         eligible_loans: number;
@@ -112,6 +114,14 @@ export interface Database {
         payment_ref: string | null;
         deposit_ref: string | null;
         created_at: string;
+      }>;
+      deposit_ledger: Table<{
+        id: string;
+        booking_id: string;
+        entry_type: "hold" | "refund" | "deduct";
+        amount_paise: number;
+        created_at: string;
+        note: string | null;
       }>;
       condition_records: Table<{
         id: string;

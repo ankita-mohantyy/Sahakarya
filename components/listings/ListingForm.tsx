@@ -304,7 +304,7 @@ export function ListingForm({ itemId }: Props) {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold">{editing ? "Edit your listing" : "List an item"}</h1>
+        <h1 className="text-3xl font-bold sm:text-4xl">{editing ? "Edit your listing" : "List an item"}</h1>
         <p className="mt-1 text-sm text-slate-600">Start with photos. You can add the important details in a few taps.</p>
       </div>
 
@@ -314,7 +314,7 @@ export function ListingForm({ itemId }: Props) {
             <label className="mb-1 block text-sm font-semibold" htmlFor="photos">Item photos {editing ? "(existing)" : "(3 to 6 required)"}</label>
             {editing ? (
               <div className="grid grid-cols-3 gap-2">
-                {existingPhotos.map((photo) => <img alt={`Photo of ${item?.title ?? "listed item"}`} className="aspect-square w-full rounded-lg object-cover" key={photo.id} src={photo.url} />)}
+                {existingPhotos.map((photo) => <img alt={`Photo of ${item?.title ?? "listed item"}`} className="aspect-square w-full rounded-2xl object-cover" key={photo.id} src={photo.url} />)}
               </div>
             ) : (
               <>
@@ -322,7 +322,7 @@ export function ListingForm({ itemId }: Props) {
                 <p className="mt-1 text-xs text-slate-600">Photos are resized to about 1280px and compressed before upload.</p>
                 {imageUrls.length > 0 && (
                   <div className="mt-3 grid grid-cols-3 gap-2">
-                    {imageUrls.map((url, index) => <img alt={`Selected item photo ${index + 1}`} className="aspect-square w-full rounded-lg object-cover" key={url} src={url} />)}
+                    {imageUrls.map((url, index) => <img alt={`Selected item photo ${index + 1}`} className="aspect-square w-full rounded-2xl object-cover" key={url} src={url} />)}
                   </div>
                 )}
               </>
@@ -403,7 +403,7 @@ export function ListingForm({ itemId }: Props) {
             <span>Pickup area</span>
             <select className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3" onChange={(event) => setAreaId(event.target.value)} required value={areaId}>
               <option value="">Choose pickup area</option>
-              {areas.map((area) => <option key={area.id} value={area.id}>{area.name}, {area.city}{area.pincode ? ` · ${area.pincode}` : ""}</option>)}
+              {areas.map((area) => <option key={area.id} value={area.id}>{area.name}, {area.city}{area.pincode ? ` (${area.pincode})` : ""}</option>)}
             </select>
           </label>
           <label className="flex min-h-12 items-center gap-3 text-sm font-medium">

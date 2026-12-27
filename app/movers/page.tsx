@@ -109,12 +109,12 @@ export default function MoversPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold">Moving with Sahakarya</h1>
+        <h1 className="text-3xl font-bold sm:text-4xl">Moving with Sahakarya</h1>
         <p className="mt-1 text-sm text-slate-600">Lend before you leave or find what you need after arrival.</p>
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <Button onClick={() => setMode("out")} variant={mode === "out" ? "primary" : "secondary"}>Move-out</Button>
-        <Button onClick={() => setMode("in")} variant={mode === "in" ? "primary" : "secondary"}>Move-in</Button>
+      <div aria-label="Move options" className="flex border-b border-indigo/15" role="group">
+        <Button className={`min-w-32 border-b-2 bg-transparent text-indigo hover:bg-paper ${mode === "out" ? "border-turmeric font-bold" : "border-transparent"}`} onClick={() => setMode("out")} variant="secondary">Move out</Button>
+        <Button className={`min-w-32 border-b-2 bg-transparent text-indigo hover:bg-paper ${mode === "in" ? "border-turmeric font-bold" : "border-transparent"}`} onClick={() => setMode("in")} variant="secondary">Move in</Button>
       </div>
 
       <Card className="grid gap-3 sm:grid-cols-2">
@@ -155,7 +155,7 @@ export default function MoversPage() {
               <Card><p className="text-sm text-slate-600">You have no active listings yet.</p></Card>
             ) : existingItems.map((item) => (
               <Card className="flex items-center justify-between gap-3" key={item.id}>
-                <div><p className="font-semibold">{item.title}</p><p className="text-xs text-slate-600">{item.categoryName}{item.availableFrom ? ` · available from ${item.availableFrom}` : ""}</p></div>
+                <div><p className="font-semibold">{item.title}</p><p className="text-xs text-slate-600">{item.categoryName}{item.availableFrom ? `. Available from ${item.availableFrom}` : ""}</p></div>
                 <Button onClick={() => void markAvailable(item.id)} variant="secondary">Mark available</Button>
               </Card>
             ))}

@@ -38,9 +38,9 @@ export default function ImpactPage() {
     return () => { active = false; };
   }, []);
 
-  if (loading) return <Spinner label="Loading impact estimates" />;
-  if (error) return <p className="rounded-lg bg-red-50 p-4 text-red-800" role="alert">{error}</p>;
-  if (!summary) return <Card><p>No impact data is available yet.</p></Card>;
+  if (loading) return <div className="space-y-4"><Spinner label="Loading impact estimates" /><EstimateNote /></div>;
+  if (error) return <div className="space-y-4"><p className="border-l-2 border-madder py-2 pl-3 text-madder" role="alert">{error}</p><EstimateNote /></div>;
+  if (!summary) return <div className="space-y-4"><Card><p>No impact data is available yet.</p></Card><EstimateNote /></div>;
 
   const cards = [
     ["Shared transactions", summary.sharedTransactions.toLocaleString("en-IN")],
@@ -53,16 +53,16 @@ export default function ImpactPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold">Community impact</h1>
+        <h1 className="text-3xl font-bold sm:text-4xl">Community impact</h1>
         <p className="mt-1 text-sm text-slate-600">Estimated impact from completed sharing transactions.</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+      <div className="grid grid-cols-2 gap-x-5 sm:grid-cols-3 lg:grid-cols-5">
         {cards.map(([label, value]) => (
-          <Card className="p-3" key={label}>
-            <p className="text-xs font-medium text-slate-600">{label}</p>
-            <p className="mt-2 text-lg font-bold text-emerald-900">{value}</p>
-          </Card>
+          <div className="border-t border-indigo/15 py-4" key={label}>
+            <p className="text-sm text-slate-600">{label}</p>
+            <p className="mt-2 font-heading text-2xl font-bold text-indigo">{value}</p>
+          </div>
         ))}
       </div>
 
@@ -92,9 +92,9 @@ export default function ImpactPage() {
               <div className="border-t border-slate-100 pt-3 text-sm" key={assumption.categoryId}>
                 <p className="font-semibold">{assumption.categoryName}</p>
                 <p className="text-slate-700">
-                  Replacement: {formatRs(assumption.avgReplacementPricePaise)} ·
-                  CO2e: {assumption.co2eKgPerItem} kg per item
+                  Replacement estimate: {formatRs(assumption.avgReplacementPricePaise)}
                 </p>
+                <p className="text-slate-700">Estimated CO2e: {assumption.co2eKgPerItem} kg per item</p>
                 <p className="mt-1 text-xs text-slate-600">{assumption.note}</p>
               </div>
             ))}
@@ -102,9 +102,11 @@ export default function ImpactPage() {
         </details>
       </Card>
 
-      <p className="text-xs text-slate-600">
-        Estimates based on borrower self-reports and category assumptions.
-      </p>
+      <EstimateNote />
     </div>
   );
+}
+
+function EstimateNote() {
+  return <p className="text-xs text-slate-600">Estimates based on borrower self-reports and category assumptions.</p>;
 }

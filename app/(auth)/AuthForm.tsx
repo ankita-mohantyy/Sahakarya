@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Input } from "@/components/ui/Input";
 import { Spinner } from "@/components/ui/Spinner";
+import { getUserRole, isAdmin } from "@/lib/roles";
+import type { UserRole } from "@/lib/types";
 
 type Area = Database["public"]["Tables"]["areas"]["Row"];
 
@@ -16,6 +18,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const isSignup = mode === "signup";
   const router = useRouter();
   const [areas, setAreas] = useState<Area[]>([]);
+  const [selectedRole, setSelectedRole] = useState<UserRole>("both");
   const [areasLoading, setAreasLoading] = useState(isSignup);
   const [areasError, setAreasError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -63,7 +66,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         const { data, error: authError } = await supabase.auth.signUp({
           email,
           password,
-          options: { data: { name, area_id: areaId } },
+          options: { data: { name, area_id: areaId, role: selectedRole } },
         });
         if (authError) throw authError;
         if (data.session) {
@@ -73,12 +76,20 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           setMessage("Account created. Check your email to confirm your address, then log in.");
         }
       } else {
-        const { error: authError } = await supabase.auth.signInWithPassword({ email, password });
+        const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password });
         if (authError) throw authError;
+        if (!data.user) throw new Error("Could not load your account after signing in.");
+        const [role, admin] = await Promise.all([
+          getUserRole(data.user.id, supabase),
+          isAdmin(data.user, supabase),
+        ]);
+        if (!role) throw new Error("Your account role could not be loaded. Contact support.");
         const requestedPath = new URLSearchParams(window.location.search).get("next");
-        const destination = requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
-          ? requestedPath
-          : "/profile";
+        const destination = admin
+          ? "/admin/claims"
+          : requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
+            ? requestedPath
+            : role === "borrower" ? "/search" : "/dashboard";
         router.replace(destination);
         router.refresh();
       }
@@ -91,7 +102,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <section className="mx-auto max-w-md">
-      <h1 className="mb-2 text-2xl font-bold">{isSignup ? "Create your account" : "Welcome back"}</h1>
+      <h1 className="mb-2 text-3xl font-bold sm:text-4xl">{isSignup ? "Join your neighbourhood" : "Welcome back"}</h1>
       <p className="mb-5 text-sm text-slate-600">
         {isSignup ? "Join your neighbourhood sharing community." : "Log in to manage your items and bookings."}
       </p>
@@ -102,25 +113,6 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               <label className="block space-y-1 text-sm font-medium">
                 <span>Name</span>
                 <Input autoComplete="name" name="name" required />
-              </label>
-              <label className="block space-y-1 text-sm font-medium">
-                <span>Area</span>
-                {areasLoading ? <Spinner label="Loading areas" /> : areasError ? (
-                  <p className="text-sm text-red-700" role="alert">{areasError}</p>
-                ) : areas.length === 0 ? (
-                  <p className="text-sm text-amber-800">No areas are available yet. Ask an admin to run the seed SQL.</p>
-                ) : (
-                  <select
-                    className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3"
-                    name="area_id"
-                    required
-                  >
-                    <option value="">Choose your area</option>
-                    {areas.map((area) => (
-                      <option key={area.id} value={area.id}>{area.name}, {area.city}</option>
-                    ))}
-                  </select>
-                )}
               </label>
             </>
           )}
@@ -138,6 +130,51 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
               type="password"
             />
           </label>
+          {isSignup && (
+            <>
+              <fieldset className="space-y-2">
+                <legend className="text-sm font-semibold">How would you like to use Sahakarya?</legend>
+                <div className="grid gap-2">
+                  {([
+                    ["borrower", "I want to borrow", "Find and request items from neighbours."],
+                    ["lender", "I want to lend", "Share items you own with your community."],
+                    ["both", "Both", "Borrow what you need and lend what you can."],
+                  ] as const).map(([value, label, description]) => (
+                    <label
+                      className={`flex min-h-20 cursor-pointer items-center gap-3 border p-4 ${selectedRole === value ? "border-indigo bg-indigo/5" : "border-indigo/20 bg-paper"}`}
+                      key={value}
+                    >
+                      <input
+                        checked={selectedRole === value}
+                        className="h-5 w-5 accent-indigo"
+                        name="role"
+                        onChange={() => setSelectedRole(value)}
+                        type="radio"
+                        value={value}
+                      />
+                      <span>
+                        <span className="block font-semibold">{label}</span>
+                        <span className="mt-1 block text-sm font-normal text-slate-600">{description}</span>
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="block space-y-1 text-sm font-medium">
+                <span>Area</span>
+                {areasLoading ? <Spinner label="Loading areas" /> : areasError ? (
+                  <p className="text-sm text-red-700" role="alert">{areasError}</p>
+                ) : areas.length === 0 ? (
+                  <p className="text-sm text-amber-800">No areas are available yet. Ask an admin to run the seed SQL.</p>
+                ) : (
+                  <select className="min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3" name="area_id" required>
+                    <option value="">Choose your area</option>
+                    {areas.map((area) => <option key={area.id} value={area.id}>{area.name}, {area.city}</option>)}
+                  </select>
+                )}
+              </label>
+            </>
+          )}
           {error && <p className="text-sm text-red-700" role="alert">{error}</p>}
           {message && <p className="text-sm text-emerald-800" role="status">{message}</p>}
           <Button className="w-full" disabled={busy || (isSignup && (areasLoading || areasError !== "" || areas.length === 0))} type="submit">

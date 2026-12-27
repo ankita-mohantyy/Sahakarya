@@ -7,6 +7,7 @@ import { getPaymentMode } from "@/lib/payment-mode";
 import { getRazorpayTestCredentials } from "@/lib/razorpay-test";
 import { createServerClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
+import { canBorrow, getUserRole } from "@/lib/roles";
 
 const route = "api/bookings";
 
@@ -19,6 +20,10 @@ export async function POST(request: Request) {
       return bookingErrorResponse(route, "Could not verify your session.", 401, [authError]);
     }
     if (!auth.user) return NextResponse.json({ error: "Sign in to book this item." }, { status: 401 });
+    const role = await getUserRole(auth.user.id, supabaseAdmin);
+    if (!canBorrow(role)) {
+      return NextResponse.json({ error: "Switch to borrowing in your profile to book items." }, { status: 403 });
+    }
 
     let body: unknown;
     try {
